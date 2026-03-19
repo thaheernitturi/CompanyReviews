@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Company Review App</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h1>Company Review App</h1>
+
+<div class="container">
+
+  
+  <h2>Add Review</h2>
+  <input id="company" placeholder="Company Name">
+  <input id="review" placeholder="Review">
+  <input id="pros" placeholder="Pros">
+  <input id="cons" placeholder="Cons">
+
+  <select id="rating">
+    <option value="">Select Rating</option>
+    <option value="1">⭐</option>
+    <option value="2">⭐⭐</option>
+    <option value="3">⭐⭐⭐</option>
+    <option value="4">⭐⭐⭐⭐</option>
+    <option value="5">⭐⭐⭐⭐⭐</option>
+  </select>
+
+  <button onclick="addReview()">Add Review</button>
+
+  <!-- SEARCH -->
+  <h2>Search Company</h2>
+  <input id="search" placeholder="Company Name">
+  <button onclick="searchCompany()">Search</button>
+
+  
+  <div id="companyInfo"></div>
+
+  
+  <ul id="result"></ul>
+
+</div>
+
+<script>
+
+async function addReview() {
+  const companyName = document.getElementById("company").value.trim();
+  const review = document.getElementById("review").value.trim();
+  const pros = document.getElementById("pros").value.trim();
+  const cons = document.getElementById("cons").value.trim();
+  const rating = document.getElementById("rating").value;
+
+  if (!companyName || !review || !rating) {
+    alert("Fill required fields ❗");
+    return;
+  }
+
+  try {
+    const res = await fetch("http://localhost:3000/api/review", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        companyName,
+        review,
+        pros,
+        cons,
+        rating: Number(rating)
+      })
+    });
+
+    await res.json();
+    alert("Review Added ✅");
+
+  } catch (err) {
+    console.error(err);
+    alert("Error ❌");
+  }
+}
+
+
+
+async function searchCompany() {
+  const name = document.getElementById("search").value.trim();
+
+  if (!name) {
+    alert("Enter company name ❗");
+    return;
+  }
+
+  const list = document.getElementById("result");
+  list.innerHTML = "<li>Loading...</li>";
+
+  try {
+    const res = await fetch(`http://localhost:3000/api/company?name=${name}`);
+
+    if (!res.ok) {
+      document.getElementById("companyInfo").innerHTML = "";
+      list.innerHTML = "<li>Company not found ❌</li>";
+      return;
+    }
+
+    const data = await res.json();
+
+    
+    const companyInfo = document.getElementById("companyInfo");
+    companyInfo.innerHTML = `
+      <h2>${data.company}</h2>
+      <p> Avg Rating: ${data.avgRating}</p>
+      <p>Total Reviews: ${data.totalReviews}</p>
+    `;
+
+ 
+    list.innerHTML = "";
+
+    data.reviews.forEach(r => {
+      const li = document.createElement("li");
+      li.innerHTML = `
+         ${"⭐".repeat(r.rating)} <br>
+         ${r.review} <br>
+         ${r.pros || "N/A"} <br>
+         ${r.cons || "N/A"}
+      `;
+      list.appendChild(li);
+    });
+
+  } catch (err) {
+    console.error(err);
+    list.innerHTML = "<li>Error ❌</li>";
+  }
+}
+</script>
+
+</body>
+</html>
